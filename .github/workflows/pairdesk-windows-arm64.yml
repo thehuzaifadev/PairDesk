@@ -36,8 +36,9 @@ jobs:
         shell: pwsh
         run: |
           $installer = (Get-ChildItem preview/*Setup*.exe).FullName
+          Write-Host "Runner architecture: $([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)"
           $p = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Installation failed" }
+          if ($p.ExitCode -ne 0) { throw "Installation failed, exit code: $($p.ExitCode)" }
           $app = "$env:LOCALAPPDATA\Programs\PairDesk"
           if ((Get-Item "$app\PairDesk.exe").VersionInfo.ProductName -ne 'PairDesk') { throw "Product name" }
           $p = Start-Process "$app\PairDesk.exe" -PassThru

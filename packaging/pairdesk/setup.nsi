@@ -29,12 +29,15 @@ UninstPage instfiles
 AutoCloseWindow true
 Function .onInit
 !if "${ARCH}" == "arm64"
-  System::Alloc 64
-  Pop $0
-  System::Call 'kernel32::GetNativeSystemInfo(p r0)'
-  System::Call '*$0(&i2 .r1)'
-  System::Free $0
-  ${If} $1 != 12
+  ; GetNativeSystemInfo can report the emulated CPU to a 32-bit bootstrapper.
+  ; IsWow64Process2 returns the native machine type on Windows 11 ARM.
+  System::Call 'kernel32::IsWow64Process2(p -1, *i .r0, *i .r1) i.r2'
+  ${If} $2 = 0
+    MessageBox MB_ICONSTOP "PairDesk could not detect the native architecture." /SD IDOK
+    Abort
+  ${EndIf}
+  IntOp $1 $1 & 0xFFFF
+  ${If} $1 != 43620
     MessageBox MB_ICONSTOP "PairDesk ARM64 requires Windows on ARM." /SD IDOK
     Abort
   ${EndIf}
