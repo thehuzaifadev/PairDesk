@@ -124,8 +124,8 @@ async function main() {
   });
   fs.writeFileSync(path.join(STAGE, 'package.json'), JSON.stringify({
     name: 'twindesk', productName: pkg.productName, version: pkg.version, description: pkg.description,
-    license: pkg.license, author: { name: 'inukaasith', email: 'inukaasith@users.noreply.github.com' },
-    homepage: 'https://github.com/InukaAsith/TwinDesk', main: 'linux/main.js', dependencies: pkg.dependencies,
+    license: pkg.license, author: { name: 'HK SOFTWARE (thehuzaifa.dev)', email: 'thehuzaifadev@users.noreply.github.com' },
+    homepage: 'https://github.com/thehuzaifadev/PairDesk', main: 'linux/main.js', dependencies: pkg.dependencies,
   }, null, 2));
 
   console.log('Packaging…');
@@ -145,7 +145,7 @@ async function main() {
         executableName: 'twindesk',
         category: 'Utility',
         synopsis: 'Share mouse, keyboard, clipboard, files and screens with your other computer',
-        maintainer: 'inukaasith',
+        maintainer: 'HK SOFTWARE <thehuzaifadev@users.noreply.github.com>',
         desktop: { entry: { Name: 'PairDesk', StartupWMClass: 'PairDesk', Keywords: 'KVM;mouse;keyboard;clipboard;screen;share;' } },
         mimeTypes: ['x-scheme-handler/sms', 'x-scheme-handler/tel'], // offered for sms: and tel: links (shared/phonelinks.js)
         artifactName: (FULL_KVM ? 'PairDesk-FullKVM-' : 'PairDesk-') + '${version}-${arch}.${ext}',

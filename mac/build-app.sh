@@ -196,6 +196,11 @@ if [ -n "$MAC_IDENTITY" ]; then
   ID="$MAC_IDENTITY"
   OPTIONS="--options runtime --timestamp"
   echo "Signing with Developer ID: $ID"
+elif [ "${PAIRDESK_ADHOC_SIGN:-}" = 1 ]; then
+  SIGN="--sign"
+  ID="-"
+  OPTIONS=""
+  echo "PairDesk preview: ad-hoc signing, no Developer ID certificate"
 elif KC=$(scripts/signing-identity.sh 2>/dev/null) && SIGNTEST=$(mktemp) && cp /usr/bin/true "$SIGNTEST" \
   && { security list-keychains -d user | grep -qF "$KC" || eval "security list-keychains -d user -s \"$KC\" $(security list-keychains -d user | tr '\n' ' ')"; } \
   && codesign --force --keychain "$KC" --sign "PairDesk Self-Signed" "$SIGNTEST" 2>/dev/null; then

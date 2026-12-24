@@ -1,16 +1,15 @@
 #!/bin/sh
-# TwinDesk — Copyright (C) 2026 inukaasith. GPL-3.0, see LICENSE.
-# Creates dist/TwinDesk-<version>-<arch>.dmg from dist/TwinDesk.app (npm run dmg), named after
-# the app inside it like the other platforms' downloads: TwinDesk-2.3.0-arm64.dmg (Apple silicon)
-# or TwinDesk-2.3.0-x64.dmg (Intel), the words the updater tells them apart by (shared/updates.js
+# TwinDesk — Copyright (C) 2026 inukaasith. GPL-3.0, see LICENSE. Modified for PairDesk.
+# Creates dist/PairDesk-<version>-<arch>.dmg from dist/PairDesk.app (npm run dmg), named after
+# the app inside it like the other platforms' downloads: PairDesk-2.3.0-arm64.dmg (Apple silicon)
+# or PairDesk-2.3.0-x64.dmg (Intel), the words the updater tells them apart by (shared/updates.js
 # pickAsset, the same since 2.0.0). A name as the argument instead: ./build-dmg.sh Other.dmg.
-# Its volume is "TwinDesk <version>", so an older one still mounted isn't the one that opens.
-# The app and an Applications link over the hand-drawn background in dmg/ (dmg/make-background.sh
-# renders it); the window layout is written by dmgbuild, installed once into dist/.dmgbuild (needs python3).
+# Its volume is "PairDesk <version>", so an older one still mounted isn't the one that opens.
+# The disk image contains the PairDesk app and an Applications shortcut.
 set -e
 cd "$(dirname "$0")"
 
-APP="dist/TwinDesk.app"
+APP="dist/PairDesk.app"
 if [ ! -d "$APP" ]; then
   echo "Error: $APP not found. Run ./build-app.sh first." >&2
   exit 1
@@ -19,26 +18,18 @@ fi
 # The version and architecture of the app that was built (build-app.sh x64 / arm64).
 VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist" 2>/dev/null \
   || node -p "require('./package.json').version")"
-ARCH="$(lipo -archs "$APP/Contents/MacOS/TwinDesk")"
+ARCH="$(lipo -archs "$APP/Contents/MacOS/PairDesk")"
 case "$ARCH" in
   x86_64) ARCH=x64 ;;
   arm64) ;;
   *) echo "Error: $APP is '$ARCH', not one architecture (build-app.sh x64 or arm64)." >&2; exit 2 ;;
 esac
-DMG_NAME=${1:-TwinDesk-$VER-$ARCH.dmg}
+DMG_NAME=${1:-PairDesk-$VER-$ARCH.dmg}
 case "$DMG_NAME" in
   */*) DMG="$DMG_NAME" ;;
   *) DMG="dist/$DMG_NAME" ;;
 esac
-VOLNAME="TwinDesk $VER"
-VENV="dist/.dmgbuild"
-
-if [ ! -x "$VENV/bin/dmgbuild" ]; then
-  echo "Installing dmgbuild into $VENV..."
-  python3 -m venv "$VENV"
-  "$VENV/bin/pip" install --quiet --disable-pip-version-check dmgbuild
-fi
-
+VOLNAME="PairDesk $VER"
 # Notarization: the app first, its ticket stapled to it before it goes into the image (#75), so a copy
 # dragged out of the DMG opens offline too (Gatekeeper checks the app, not the image it came from);
 # then the DMG itself, below. Only with a notary account.
@@ -66,9 +57,12 @@ fi
 
 echo "Creating disk image $DMG..."
 rm -f "$DMG"
-"$VENV/bin/dmgbuild" -s dmg/settings.py \
-  -D app="$APP" -D icon=dist/TwinDesk.icns -D background=dmg/background.tiff \
-  "$VOLNAME" "$DMG"
+STAGING=$(mktemp -d)
+trap 'rm -rf "$STAGING"' EXIT
+ditto "$APP" "$STAGING/PairDesk.app"
+ln -s /Applications "$STAGING/Applications"
+hdiutil create -volname "$VOLNAME" -srcfolder "$STAGING" -ov -format UDZO "$DMG"
+hdiutil verify "$DMG"
 
 echo "DMG created successfully: $DMG"
 ls -lh "$DMG"
