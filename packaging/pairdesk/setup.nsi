@@ -3,9 +3,12 @@ Unicode true
 !include "x64.nsh"
 !include "LogicLib.nsh"
 !addplugindir "${PLUGIN}"
+!ifndef ARCH
+!define ARCH "x64"
+!endif
 Name "PairDesk"
 Caption "PairDesk   /   HK SOFTWARE"
-OutFile "../../windows/dist/PairDesk-Setup-3.3.5-x64.exe"
+OutFile "../../windows/dist/PairDesk-Setup-3.3.5-${ARCH}.exe"
 InstallDir "$LOCALAPPDATA\Programs\PairDesk"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
@@ -16,7 +19,7 @@ BrandingText "HK SOFTWARE  |  thehuzaifa.dev"
 VIProductVersion 3.3.5.0
 VIAddVersionKey "ProductName" "PairDesk"
 VIAddVersionKey "CompanyName" "HK SOFTWARE"
-VIAddVersionKey "FileDescription" "PairDesk for Windows x64"
+VIAddVersionKey "FileDescription" "PairDesk for Windows ${ARCH}"
 VIAddVersionKey "FileVersion" "3.3.5"
 VIAddVersionKey "LegalCopyright" "PairDesk by HK SOFTWARE | TwinDesk (C) 2026 inukaasith, GPL-3.0"
 !define ENTRY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HKSoftware.PairDesk"
@@ -25,10 +28,22 @@ UninstPage uninstConfirm
 UninstPage instfiles
 AutoCloseWindow true
 Function .onInit
+!if "${ARCH}" == "arm64"
+  System::Alloc 64
+  Pop $0
+  System::Call 'kernel32::GetNativeSystemInfo(p r0)'
+  System::Call '*$0(&i2 .r1)'
+  System::Free $0
+  ${If} $1 != 12
+    MessageBox MB_ICONSTOP "PairDesk ARM64 requires Windows on ARM." /SD IDOK
+    Abort
+  ${EndIf}
+!else
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "PairDesk requires 64-bit Windows." /SD IDOK
     Abort
   ${EndIf}
+!endif
   StrCpy $INSTDIR "$LOCALAPPDATA\Programs\PairDesk"
 FunctionEnd
 Section

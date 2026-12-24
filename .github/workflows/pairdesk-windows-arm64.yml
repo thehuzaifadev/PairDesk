@@ -1,0 +1,71 @@
+name: PairDesk Windows ARM64 preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pairdesk-windows-arm64.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update && sudo apt-get install -y nsis p7zip-full
+      - run: npm ci --ignore-scripts && bash build.sh arm64
+        working-directory: packaging/pairdesk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PairDesk-Windows-arm64
+          path: windows/dist/PairDesk-Setup-3.3.5-arm64.exe
+          if-no-files-found: error
+  verify:
+    needs: package
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PairDesk-Windows-arm64
+          path: preview
+      - name: Install and check startup and uninstall on Windows ARM
+        shell: pwsh
+        run: |
+          $installer = (Get-ChildItem preview/*Setup*.exe).FullName
+          $p = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installation failed" }
+          $app = "$env:LOCALAPPDATA\Programs\PairDesk"
+          if ((Get-Item "$app\PairDesk.exe").VersionInfo.ProductName -ne 'PairDesk') { throw "Product name" }
+          $p = Start-Process "$app\PairDesk.exe" -PassThru
+          try {
+            Start-Sleep 10
+            if ($p.HasExited) { throw "PairDesk exited" }
+            if (!(Get-Process -Id $p.Id).Responding) { throw "PairDesk not responding" }
+          } finally {
+            if (!$p.HasExited) { taskkill.exe /PID $p.Id /T /F }
+          }
+          $u = Start-Process "$app\Uninstall.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "Uninstall failed" }
+          Start-Sleep 5
+          if (Test-Path "$app\PairDesk.exe") { throw "Uninstall incomplete" }
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PairDesk-Windows-arm64
+          path: preview
+      - name: Publish verified ARM64 installer and source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip --prefix=PairDesk/ -o PairDesk-3.3.5-Windows-arm64-source.zip HEAD
+          gh release upload v3.3.5-preview preview/PairDesk-Setup-3.3.5-arm64.exe PairDesk-3.3.5-Windows-arm64-source.zip --clobber
